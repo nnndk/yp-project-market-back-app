@@ -1,4 +1,4 @@
-package ru.yandex.practicum.mymarket.domain.model.common;
+package ru.yandex.practicum.mymarket.domain.model.item;
 
 import lombok.Getter;
 

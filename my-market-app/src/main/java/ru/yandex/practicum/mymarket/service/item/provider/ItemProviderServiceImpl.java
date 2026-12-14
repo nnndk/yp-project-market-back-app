@@ -1,4 +1,4 @@
-package ru.yandex.practicum.mymarket.service.item;
+package ru.yandex.practicum.mymarket.service.item.provider;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
@@ -9,7 +9,8 @@ import org.springframework.stereotype.Service;
 import ru.yandex.practicum.mymarket.domain.dto.common.PagedListDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
-import ru.yandex.practicum.mymarket.domain.model.common.ItemSortType;
+import ru.yandex.practicum.mymarket.domain.exception.NotFoundException;
+import ru.yandex.practicum.mymarket.domain.model.item.ItemSortType;
 import ru.yandex.practicum.mymarket.domain.model.item.Item;
 import ru.yandex.practicum.mymarket.repository.ItemRepository;
 import ru.yandex.practicum.mymarket.utils.PaginationUtils;
@@ -42,6 +43,14 @@ public class ItemProviderServiceImpl implements ItemProviderService {
                 paginationUtils.getPagingResponse(pagedItems),
                 pagedItems.stream().map(x -> ItemDto.fromModel(x, 0)).toList()
         );
+    }
+
+    @Override
+    public ItemDto findItemById(long id) {
+        Item item = itemRepository.findById(id).orElseThrow(
+                () -> new NotFoundException(String.format("Item with id = %d not found", id)));
+
+        return ItemDto.fromModel(item, 0);
     }
 
     private Sort getSortSettingsBySortType(ItemSortType sortType) {

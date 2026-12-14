@@ -19,7 +19,7 @@ public class PaginationUtils {
     public PaginationResponseDto getPagingResponse(Page<Item> pagedItems) {
         return new PaginationResponseDto(
                 pagedItems.getSize(),
-                pagedItems.getNumber(),
+                pagedItems.getNumber() + 1,
                 pagedItems.hasPrevious(),
                 pagedItems.hasNext()
         );

@@ -20,4 +20,8 @@ public record ItemDto(
                 count
         );
     }
+
+    public ItemDto withCount(int newCount) {
+        return new ItemDto(id, title, description, imgPath, price, newCount);
+    }
 }
