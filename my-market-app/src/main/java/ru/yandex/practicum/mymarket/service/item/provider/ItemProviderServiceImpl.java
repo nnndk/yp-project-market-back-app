@@ -15,6 +15,9 @@ import ru.yandex.practicum.mymarket.domain.model.item.Item;
 import ru.yandex.practicum.mymarket.repository.ItemRepository;
 import ru.yandex.practicum.mymarket.utils.PaginationUtils;
 
+import java.util.List;
+import java.util.Map;
+
 @Service
 @Primary
 @RequiredArgsConstructor
@@ -46,11 +49,12 @@ public class ItemProviderServiceImpl implements ItemProviderService {
     }
 
     @Override
-    public ItemDto findItemById(long id) {
-        Item item = itemRepository.findById(id).orElseThrow(
-                () -> new NotFoundException(String.format("Item with id = %d not found", id)));
+    public List<ItemDto> findItemsByIds(Map<Long, Integer> mapIdCount) {
+        List<Item> items = itemRepository.findAllById(mapIdCount.keySet());
 
-        return ItemDto.fromModel(item, 0);
+        return items.stream().map(
+                x -> ItemDto.fromModel(x, mapIdCount.getOrDefault(x.getId(), 0))
+                ).toList();
     }
 
     private Sort getSortSettingsBySortType(ItemSortType sortType) {
@@ -60,4 +64,12 @@ public class ItemProviderServiceImpl implements ItemProviderService {
             case ItemSortType.PRICE -> Sort.by("price").ascending();
         };
     }
+
+    /*@Override
+    public ItemDto findItemById(long id) {
+        Item item = itemRepository.findById(id).orElseThrow(
+                () -> new NotFoundException(String.format("Item with id = %d not found", id)));
+
+        return ItemDto.fromModel(item, 0);
+    }*/
 }
