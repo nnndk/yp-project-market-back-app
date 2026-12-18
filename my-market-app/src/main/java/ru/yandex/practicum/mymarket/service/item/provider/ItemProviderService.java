@@ -12,5 +12,7 @@ public interface ItemProviderService {
 
     PagedListDto<ItemDto> getItems(String search, PaginationRequestDto paginationDto, ItemSortType sortType);
 
+    ItemDto findItemById(long id);
+
     List<ItemDto> findItemsByIds(Map<Long, Integer> mapIdCount);
 }

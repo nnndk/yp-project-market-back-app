@@ -49,6 +49,14 @@ public class ItemProviderServiceImpl implements ItemProviderService {
     }
 
     @Override
+    public ItemDto findItemById(long id) {
+        Item item = itemRepository.findById(id).orElseThrow(
+                () -> new NotFoundException(String.format("Item with id = %d not found", id)));
+
+        return ItemDto.fromModel(item, 0);
+    }
+
+    @Override
     public List<ItemDto> findItemsByIds(Map<Long, Integer> mapIdCount) {
         List<Item> items = itemRepository.findAllById(mapIdCount.keySet());
 
@@ -64,12 +72,4 @@ public class ItemProviderServiceImpl implements ItemProviderService {
             case ItemSortType.PRICE -> Sort.by("price").ascending();
         };
     }
-
-    /*@Override
-    public ItemDto findItemById(long id) {
-        Item item = itemRepository.findById(id).orElseThrow(
-                () -> new NotFoundException(String.format("Item with id = %d not found", id)));
-
-        return ItemDto.fromModel(item, 0);
-    }*/
 }

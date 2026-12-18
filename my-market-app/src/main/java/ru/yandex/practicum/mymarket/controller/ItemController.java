@@ -7,10 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import ru.yandex.practicum.mymarket.domain.dto.common.PagedListDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
@@ -62,8 +59,24 @@ public class ItemController {
         return "items";
     }
 
+    @GetMapping("/items/{id}")
+    public String getItemById(
+            @PathVariable("id") @Min(1) long id,
+            Model model,
+            HttpSession session
+    ) {
+        ItemDto item = itemService.findItemById(id);
+        Cart cart = cartService.getCart(session);
+
+        int itemCount = cart.items().getOrDefault(id, 0);
+        item = item.withCount(itemCount);
+
+        model.addAttribute("item", item);
+        return "item";
+    }
+
     @PostMapping("/items")
-    public String updateItemsCount(
+    public String updateItemCount(
             @RequestParam @Min(1) long id,
             @RequestParam String action,
             @RequestParam(required = false) String search,
@@ -78,5 +91,18 @@ public class ItemController {
 
         return String.format("redirect:/items?search=%s&sort=%s&pageNumber=%d&pageSize=%d",
                 search, sort, pageNumber, pageSize);
+    }
+
+    @PostMapping("/items/{id}")
+    public String updateItemCountById(
+            @PathVariable("id") @Min(1) long id,
+            @RequestParam String action,
+            HttpSession session
+    ) {
+        ItemActionType actionType = ItemActionType.fromTypeName(action);
+        Cart cart = cartService.getCart(session);
+        cartService.updateItemCount(cart, id, CartItemActionType.fromItemActionType(actionType));
+
+        return String.format("redirect:/items/%d", id);
     }
 }
