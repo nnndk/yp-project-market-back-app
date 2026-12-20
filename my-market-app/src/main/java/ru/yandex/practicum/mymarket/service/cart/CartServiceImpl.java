@@ -4,7 +4,7 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
-import ru.yandex.practicum.mymarket.domain.dto.item.ItemCartDto;
+import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
@@ -42,7 +42,7 @@ public class CartServiceImpl implements CartService {
         }
 
         List<ItemDto> items = itemProviderService.findItemsByIds(cart.items());
-        List<ItemCartDto> cartItems = items.stream().map(ItemCartDto::fromItemDto).toList();
+        List<CartItemDto> cartItems = items.stream().map(CartItemDto::fromItemDto).toList();
         long total = cartItems.stream().mapToLong(x -> x.price() * x.count()).sum();
 
         return new CartResponseDto(

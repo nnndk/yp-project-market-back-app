@@ -38,7 +38,7 @@ public class ItemController {
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "NO") String sort,
             @RequestParam(defaultValue = "1") @Min(1) int pageNumber,
-            @RequestParam(defaultValue = "5") @Min(1) @Max(100) int pageSize,
+            @RequestParam(defaultValue = "5") @Min(1) int pageSize,
             Model model,
             HttpSession session
     ) {
@@ -82,7 +82,7 @@ public class ItemController {
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "NO") String sort,
             @RequestParam(defaultValue = "1") @Min(1) int pageNumber,
-            @RequestParam(defaultValue = "5") @Min(1) @Max(100) int pageSize,
+            @RequestParam(defaultValue = "5") @Min(1) int pageSize,
             HttpSession session
     ) {
         ItemActionType actionType = ItemActionType.fromTypeName(action);

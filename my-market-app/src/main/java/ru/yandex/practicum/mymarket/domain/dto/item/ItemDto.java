@@ -1,6 +1,7 @@
 package ru.yandex.practicum.mymarket.domain.dto.item;
 
 import ru.yandex.practicum.mymarket.domain.model.item.Item;
+import ru.yandex.practicum.mymarket.domain.model.order.OrderItem;
 
 public record ItemDto(
         long id,
@@ -19,6 +20,11 @@ public record ItemDto(
                 model.getPrice(),
                 count
         );
+    }
+
+    public static ItemDto fromOrderItemModel(OrderItem model) {
+        Item itemModel = model.getItem();
+        return fromModel(itemModel, model.getCount());
     }
 
     public ItemDto withCount(int newCount) {
