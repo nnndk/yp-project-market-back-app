@@ -1,7 +1,6 @@
 package ru.yandex.practicum.mymarket.controller;
 
 import jakarta.servlet.http.HttpSession;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
