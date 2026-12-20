@@ -1,6 +1,7 @@
 package ru.yandex.practicum.mymarket.service.item.provider;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ItemProviderServiceImpl implements ItemProviderService {
 
+    @Value("${app.img.item.base-path}")
+    private final String itemImgBasePath;
+
     private final ItemRepository itemRepository;
     private final PaginationUtils paginationUtils;
 
@@ -44,7 +48,7 @@ public class ItemProviderServiceImpl implements ItemProviderService {
 
         return new PagedListDto<>(
                 paginationUtils.getPagingResponse(pagedItems),
-                pagedItems.stream().map(x -> ItemDto.fromModel(x, 0)).toList()
+                pagedItems.stream().map(x -> ItemDto.fromModel(x, 0, itemImgBasePath)).toList()
         );
     }
 
@@ -53,7 +57,7 @@ public class ItemProviderServiceImpl implements ItemProviderService {
         Item item = itemRepository.findById(id).orElseThrow(
                 () -> new NotFoundException(String.format("Item with id = %d not found", id)));
 
-        return ItemDto.fromModel(item, 0);
+        return ItemDto.fromModel(item, 0, itemImgBasePath);
     }
 
     @Override
@@ -61,7 +65,7 @@ public class ItemProviderServiceImpl implements ItemProviderService {
         List<Item> items = itemRepository.findAllById(mapIdCount.keySet());
 
         return items.stream().map(
-                x -> ItemDto.fromModel(x, mapIdCount.getOrDefault(x.getId(), 0))
+                x -> ItemDto.fromModel(x, mapIdCount.getOrDefault(x.getId(), 0), itemImgBasePath)
                 ).toList();
     }
 

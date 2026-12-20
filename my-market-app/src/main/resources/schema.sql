@@ -28,8 +28,9 @@ create table order_items(
 );
 
 
-insert into items(title, description, price)
+insert into items(title, description, img_path, price)
 values
-    ('Item 1', 'Desc for Item 1', 342),
-    ('Item 2', 'Desc for Item 2',564),
-    ('Item 3', 'Desc for Item 3', 192);
+    ('Кирпич', 'Отличный кирпич', 'brick.png', 266),
+    ('Черный носок', 'Очень крутой черный носок','black-sock.jpg', 111),
+    ('Красный носок', 'Очень крутой красный носок','red-sock.jpg', 121),
+    ('Резиновая утка', 'Желтая резиновая утка', 'duck.jpg', 176);

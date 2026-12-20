@@ -11,20 +11,22 @@ public record ItemDto(
         long price,
         int count
 ) {
-    public static ItemDto fromModel(Item model, int count) {
+    private static final String IMG_DIR = "img/item-img/";
+
+    public static ItemDto fromModel(Item model, int count, String imgBasePath) {
         return new ItemDto(
                 model.getId(),
                 model.getTitle(),
                 model.getDescription(),
-                model.getImgPath(),
+                imgBasePath + model.getImgPath(),
                 model.getPrice(),
                 count
         );
     }
 
-    public static ItemDto fromOrderItemModel(OrderItem model) {
+    public static ItemDto fromOrderItemModel(OrderItem model, String imgBasePath) {
         Item itemModel = model.getItem();
-        return fromModel(itemModel, model.getCount());
+        return fromModel(itemModel, model.getCount(), imgBasePath);
     }
 
     public ItemDto withCount(int newCount) {

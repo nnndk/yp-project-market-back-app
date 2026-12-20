@@ -5,6 +5,13 @@ spring:
     url: jdbc:h2:mem:my-market-db;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
     password:
+  sql:
+    init:
+      encoding: UTF-8
   jpa:
     hibernate:
       ddl-auto: none
+app:
+  img:
+    item:
+      base-path: img/item-img/

@@ -10,10 +10,10 @@ public record OrderDto(
         List<ItemDto> items,
         long totalSum
 ) {
-    public static OrderDto fromModel(Order model) {
+    public static OrderDto fromModel(Order model, String imgBasePath) {
         return new OrderDto(
                 model.getId(),
-                model.getItems().stream().map(ItemDto::fromOrderItemModel).toList(),
+                model.getItems().stream().map(x -> ItemDto.fromOrderItemModel(x, imgBasePath)).toList(),
                 model.getTotalSum()
         );
     }
