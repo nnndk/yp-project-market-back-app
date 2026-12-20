@@ -12,6 +12,15 @@ import ru.yandex.practicum.mymarket.domain.dto.common.PaginationResponseDto;
 public class PaginationUtils {
 
     public Pageable getPageSettingsByPaginationRequest(PaginationRequestDto paginationDto, Sort sort) {
+        if (paginationDto.pageNumber() < 1) {
+            throw new IllegalArgumentException(
+                    "pageNumber must be >= 1, got: " + paginationDto.pageNumber());
+        }
+        if (paginationDto.pageSize() < 1) {
+            throw new IllegalArgumentException(
+                    "pageSize must be >= 1, got: " + paginationDto.pageSize());
+        }
+
         return PageRequest.of(paginationDto.pageNumber() - 1, paginationDto.pageSize(), sort);
     }
 
