@@ -7,7 +7,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationResponseDto;
-import ru.yandex.practicum.mymarket.domain.model.item.Item;
 
 @Component
 public class PaginationUtils {
@@ -16,7 +15,7 @@ public class PaginationUtils {
         return PageRequest.of(paginationDto.pageNumber() - 1, paginationDto.pageSize(), sort);
     }
 
-    public PaginationResponseDto getPagingResponse(Page<Item> pagedItems) {
+    public PaginationResponseDto getPagingResponse(Page<?> pagedItems) {
         return new PaginationResponseDto(
                 pagedItems.getSize(),
                 pagedItems.getNumber() + 1,
