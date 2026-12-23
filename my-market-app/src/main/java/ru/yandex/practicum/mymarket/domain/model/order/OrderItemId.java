@@ -9,4 +9,4 @@ import java.io.Serializable;
 public record OrderItemId(
         @Column(name = "order_id") long orderId,
         @Column(name = "item_id") long itemId
-) implements Serializable {}
+) implements Serializable { }

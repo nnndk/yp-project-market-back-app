@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@Primary
 @RequiredArgsConstructor
 public class ItemProviderServiceImpl implements ItemProviderService {
 

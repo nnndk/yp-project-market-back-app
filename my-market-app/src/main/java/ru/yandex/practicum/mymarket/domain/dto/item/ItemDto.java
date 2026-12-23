@@ -11,8 +11,6 @@ public record ItemDto(
         long price,
         int count
 ) {
-    private static final String IMG_DIR = "img/item-img/";
-
     public static ItemDto fromModel(Item model, int count, String imgBasePath) {
         return new ItemDto(
                 model.getId(),

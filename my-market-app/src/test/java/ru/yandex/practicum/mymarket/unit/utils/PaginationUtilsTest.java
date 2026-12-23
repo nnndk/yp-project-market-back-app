@@ -1,6 +1,5 @@
 package ru.yandex.practicum.mymarket.unit.utils;
 
-import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
