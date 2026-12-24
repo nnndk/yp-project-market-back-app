@@ -17,6 +17,7 @@ import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
 import ru.yandex.practicum.mymarket.domain.model.item.ItemSortType;
 import ru.yandex.practicum.mymarket.service.cart.CartService;
+import ru.yandex.practicum.mymarket.service.item.manager.ItemManagerService;
 import ru.yandex.practicum.mymarket.service.item.provider.ItemProviderService;
 
 import java.util.HashMap;
@@ -38,14 +39,17 @@ public class ItemControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    ItemProviderService itemService;
+    ItemProviderService itemProviderService;
 
     @MockitoBean
     CartService cartService;
 
+    @MockitoBean
+    ItemManagerService itemManagerService;
+
 
     private ItemDto itemDto(long id, String title, int count) {
-        return new ItemDto(id, title, "Desc " + id, "img/item-img/item" + id + ".png", 300L, count);
+        return new ItemDto(id, title, "Desc " + id, "item-img/item" + id + ".png", 300L, count);
     }
 
     private PagedListDto<ItemDto> pagedList(List<ItemDto> items) {
@@ -71,7 +75,7 @@ public class ItemControllerTest {
 
         @Test
         void rootPath_returnsItemsView() throws Exception {
-            when(itemService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
+            when(itemProviderService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
                     .thenReturn(pagedList(List.of()));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
@@ -82,7 +86,7 @@ public class ItemControllerTest {
 
         @Test
         void itemsPath_returnsItemsView() throws Exception {
-            when(itemService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
+            when(itemProviderService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
                     .thenReturn(pagedList(List.of()));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
@@ -94,7 +98,7 @@ public class ItemControllerTest {
         @Test
         @SuppressWarnings("unchecked")
         void countsFromCart() throws Exception {
-            when(itemService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
+            when(itemProviderService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
                     .thenReturn(pagedList(List.of(itemDto(1L, "Item 1", 0))));
             when(cartService.getCart(any())).thenReturn(cartWith(1L, 3));
 
@@ -108,7 +112,7 @@ public class ItemControllerTest {
         @Test
         @SuppressWarnings("unchecked")
         void cartCountForMissingItem_defaultsToZero() throws Exception {
-            when(itemService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
+            when(itemProviderService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
                     .thenReturn(pagedList(List.of(itemDto(1L, "Item 1", 0))));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
@@ -120,7 +124,7 @@ public class ItemControllerTest {
 
         @Test
         void searchParamPassedToService() throws Exception {
-            when(itemService.getItems(eq("abc"), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
+            when(itemProviderService.getItems(eq("abc"), any(PaginationRequestDto.class), eq(ItemSortType.NO)))
                     .thenReturn(pagedList(List.of()));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
@@ -128,12 +132,12 @@ public class ItemControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(model().attribute("search", "abc"));
 
-            verify(itemService).getItems(eq("abc"), any(PaginationRequestDto.class), eq(ItemSortType.NO));
+            verify(itemProviderService).getItems(eq("abc"), any(PaginationRequestDto.class), eq(ItemSortType.NO));
         }
 
         @Test
         void sortParamPassedToService() throws Exception {
-            when(itemService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.PRICE)))
+            when(itemProviderService.getItems(isNull(), any(PaginationRequestDto.class), eq(ItemSortType.PRICE)))
                     .thenReturn(pagedList(List.of()));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
@@ -144,7 +148,7 @@ public class ItemControllerTest {
 
         @Test
         void paginationParamsPassedToService() throws Exception {
-            when(itemService.getItems(isNull(), eq(new PaginationRequestDto(10, 2)), eq(ItemSortType.NO)))
+            when(itemProviderService.getItems(isNull(), eq(new PaginationRequestDto(10, 2)), eq(ItemSortType.NO)))
                     .thenReturn(pagedList(List.of()));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
@@ -179,7 +183,7 @@ public class ItemControllerTest {
 
         @Test
         void returnsItemView() throws Exception {
-            when(itemService.findItemById(66L)).thenReturn(itemDto(66L, "Item 66", 0));
+            when(itemProviderService.findItemById(66L)).thenReturn(itemDto(66L, "Item 66", 0));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
             mockMvc.perform(get("/items/66"))
@@ -190,7 +194,7 @@ public class ItemControllerTest {
 
         @Test
         void itemCountFromCart() throws Exception {
-            when(itemService.findItemById(66L)).thenReturn(itemDto(66L, "Item 66", 0));
+            when(itemProviderService.findItemById(66L)).thenReturn(itemDto(66L, "Item 66", 0));
             when(cartService.getCart(any())).thenReturn(cartWith(66L, 3));
 
             MvcResult result = mockMvc.perform(get("/items/66")).andReturn();
@@ -201,7 +205,7 @@ public class ItemControllerTest {
 
         @Test
         void missingCartEntry_countZero() throws Exception {
-            when(itemService.findItemById(66L)).thenReturn(itemDto(66L, "Item 66", 0));
+            when(itemProviderService.findItemById(66L)).thenReturn(itemDto(66L, "Item 66", 0));
             when(cartService.getCart(any())).thenReturn(emptyCart());
 
             MvcResult result = mockMvc.perform(get("/items/66")).andReturn();
@@ -212,7 +216,7 @@ public class ItemControllerTest {
 
         @Test
         void notFound_returns404() throws Exception {
-            when(itemService.findItemById(99L)).thenThrow(new NotFoundException("Item with id = 99 not found"));
+            when(itemProviderService.findItemById(99L)).thenThrow(new NotFoundException("Item with id = 99 not found"));
 
             mockMvc.perform(get("/items/99")).andExpect(status().isNotFound());
         }

@@ -43,7 +43,7 @@ public class ItemProviderServiceImplTest {
     @Autowired
     private ItemProviderServiceImpl service;
 
-    @Value("${app.img.item.base-path}")
+    @Value("${app.storage.local.bucket.item-image}")
     private String basePath;
 
 
@@ -131,7 +131,7 @@ public class ItemProviderServiceImplTest {
             assertThat(dto.id()).isEqualTo(66L);
             assertThat(dto.title()).isEqualTo("title1");
             assertThat(dto.description()).isEqualTo("text1");
-            assertThat(dto.imgPath()).isEqualTo(basePath + "image.png");
+            assertThat(dto.imgPath()).isEqualTo(basePath + "/" + "image.png");
             assertThat(dto.price()).isEqualTo(342L);
             assertThat(dto.count()).isZero();
         }
@@ -175,7 +175,7 @@ public class ItemProviderServiceImplTest {
             assertThat(result.id()).isEqualTo(66L);
             assertThat(result.title()).isEqualTo("title1");
             assertThat(result.description()).isEqualTo("text1");
-            assertThat(result.imgPath()).isEqualTo(basePath + "image.png");
+            assertThat(result.imgPath()).isEqualTo(basePath + "/" + "image.png");
             assertThat(result.price()).isEqualTo(342L);
             assertThat(result.count()).isZero();
         }

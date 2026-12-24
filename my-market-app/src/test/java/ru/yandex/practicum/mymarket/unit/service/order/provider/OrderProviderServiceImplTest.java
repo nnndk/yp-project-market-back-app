@@ -32,7 +32,7 @@ public class OrderProviderServiceImplTest {
     @Autowired
     private OrderProviderServiceImpl service;
 
-    @Value("${app.img.item.base-path}")
+    @Value("${app.storage.local.bucket.item-image}")
     private String basePath;
 
 
@@ -92,7 +92,7 @@ public class OrderProviderServiceImplTest {
             assertThat(itemDto.id()).isEqualTo(1L);
             assertThat(itemDto.title()).isEqualTo("Item 1");
             assertThat(itemDto.description()).isEqualTo("Desc 1");
-            assertThat(itemDto.imgPath()).isEqualTo(basePath + "item1.png");
+            assertThat(itemDto.imgPath()).isEqualTo(basePath + "/"  +"item1.png");
             assertThat(itemDto.price()).isEqualTo(300L);
             assertThat(itemDto.count()).isEqualTo(3);
         }
@@ -139,7 +139,7 @@ public class OrderProviderServiceImplTest {
             assertThat(result.totalSum()).isEqualTo(1300L);
             assertThat(result.items()).hasSize(1);
             assertThat(result.items().getFirst().count()).isEqualTo(3);
-            assertThat(result.items().getFirst().imgPath()).isEqualTo(basePath + "item1.png");
+            assertThat(result.items().getFirst().imgPath()).isEqualTo(basePath + "/" + "item1.png");
         }
 
         @Test

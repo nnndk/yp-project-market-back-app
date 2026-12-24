@@ -36,7 +36,7 @@ public class OrderManagerServiceIT {
 
 
     private CartItemDto cartItem(long id, String title, long price, int count) {
-        return new CartItemDto(id, title, "Desc " + id, "img/item-img/item" + id + ".png", price, count);
+        return new CartItemDto(id, title, "Desc " + id, "item-img/item" + id + ".png", price, count);
     }
 
 

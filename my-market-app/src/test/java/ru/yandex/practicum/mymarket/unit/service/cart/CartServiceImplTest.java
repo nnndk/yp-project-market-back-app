@@ -32,7 +32,7 @@ public class CartServiceImplTest {
     @Autowired
     private CartServiceImpl service;
 
-    @Value("${app.img.item.base-path}")
+    @Value("${app.storage.local.bucket.item-image}")
     private String basePath;
 
 
@@ -111,7 +111,7 @@ public class CartServiceImplTest {
             items.put(66L, 3);
             Cart cart = new Cart(items);
 
-            ItemDto item = new ItemDto(66L, "title1", "text1", basePath + "image.png", 342L, 3);
+            ItemDto item = new ItemDto(66L, "title1", "text1", basePath + "/" + "image.png", 342L, 3);
             when(itemProviderService.findItemsByIds(items)).thenReturn(List.of(item));
 
             CartResponseDto result = service.getAllCartItems(cart);
@@ -122,7 +122,7 @@ public class CartServiceImplTest {
             assertThat(dto.id()).isEqualTo(66L);
             assertThat(dto.title()).isEqualTo("title1");
             assertThat(dto.description()).isEqualTo("text1");
-            assertThat(dto.imgPath()).isEqualTo(basePath + "image.png");
+            assertThat(dto.imgPath()).isEqualTo(basePath + "/" + "image.png");
             assertThat(dto.price()).isEqualTo(342L);
             assertThat(dto.count()).isEqualTo(3);
         }
