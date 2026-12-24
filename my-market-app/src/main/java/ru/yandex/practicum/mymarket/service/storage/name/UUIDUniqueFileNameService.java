@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class UUIDUniqueFileNameServiceImpl implements UniqueFileNameService {
+public class UUIDUniqueFileNameService implements UniqueFileNameService {
 
     @Override
     public String generateFileName() {

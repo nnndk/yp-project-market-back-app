@@ -112,7 +112,7 @@ public class ItemController {
 
     @GetMapping("/items/add")
     public String addItemPage() {
-            return"add-item";
+            return "add-item";
     }
 
     @PostMapping(value = "/items/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -125,5 +125,4 @@ public class ItemController {
         itemManagerService.create(new CreateItemDto(title, description, price), image);
         return "redirect:/items";
     }
-
 }

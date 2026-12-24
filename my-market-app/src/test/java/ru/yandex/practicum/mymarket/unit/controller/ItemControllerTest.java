@@ -2,15 +2,21 @@ package ru.yandex.practicum.mymarket.unit.controller;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.multipart.MultipartFile;
 import ru.yandex.practicum.mymarket.controller.ItemController;
 import ru.yandex.practicum.mymarket.domain.dto.common.PagedListDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.item.CreateItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
@@ -26,10 +32,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ItemController.class)
@@ -335,6 +339,97 @@ public class ItemControllerTest {
             mockMvc.perform(post("/items/0")
                             .param("action", "PLUS"))
                     .andExpect(status().isBadRequest());
+        }
+    }
+
+
+    @Nested
+    class AddItemPage {
+        @Test
+        void returnsAddItemView() throws Exception {
+            mockMvc.perform(get("/items/add"))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("add-item"));
+        }
+    }
+
+
+    @Nested
+    class AddItem {
+        @Test
+        void withImage_createsItemWithImageAndRedirects() throws Exception {
+            MockMultipartFile image = new MockMultipartFile(
+                    "image", "image.png", "image/png", "data".getBytes());
+            CreateItemDto dto = new CreateItemDto("title1", "desc1", 342L);
+
+            mockMvc.perform(multipart("/items/add")
+                            .file(image)
+                            .param("title", "title1")
+                            .param("description", "desc1")
+                            .param("price", "342"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/items"));
+
+            ArgumentCaptor<MultipartFile> imageCaptor = ArgumentCaptor.forClass(MultipartFile.class);
+            verify(itemManagerService).create(eq(dto), imageCaptor.capture());
+            assertThat(imageCaptor.getValue()).isSameAs(image);
+        }
+
+        @Test
+        void withoutImage_createsItemWithoutImage() throws Exception {
+            CreateItemDto dto = new CreateItemDto("title1", "desc1", 342L);
+
+            mockMvc.perform(multipart("/items/add")
+                            .param("title", "title1")
+                            .param("description", "desc1")
+                            .param("price", "342"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/items"));
+
+            verify(itemManagerService).create(eq(dto), isNull());
+        }
+
+        @ParameterizedTest
+        @ValueSource(longs = {0L, -1L})
+        void invalidPrice_returns400(long price) throws Exception {
+            mockMvc.perform(multipart("/items/add")
+                            .param("title", "title1")
+                            .param("description", "desc1")
+                            .param("price", String.valueOf(price)))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(itemManagerService);
+        }
+
+        @Test
+        void nonNumericPrice_returns400() throws Exception {
+            mockMvc.perform(multipart("/items/add")
+                            .param("title", "title1")
+                            .param("description", "desc1")
+                            .param("price", "abc"))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(itemManagerService);
+        }
+
+        @Test
+        void missingTitle_returns400() throws Exception {
+            mockMvc.perform(multipart("/items/add")
+                            .param("description", "desc1")
+                            .param("price", "342"))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(itemManagerService);
+        }
+
+        @Test
+        void missingDescription_returns400() throws Exception {
+            mockMvc.perform(multipart("/items/add")
+                            .param("title", "title1")
+                            .param("price", "342"))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(itemManagerService);
         }
     }
 }
