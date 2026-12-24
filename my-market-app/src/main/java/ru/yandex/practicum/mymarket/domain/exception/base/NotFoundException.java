@@ -1,4 +1,4 @@
-package ru.yandex.practicum.mymarket.domain.exception;
+package ru.yandex.practicum.mymarket.domain.exception.base;
 
 public class NotFoundException extends RuntimeException {
 

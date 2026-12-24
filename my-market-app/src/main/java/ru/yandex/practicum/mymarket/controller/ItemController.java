@@ -3,18 +3,22 @@ package ru.yandex.practicum.mymarket.controller;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import ru.yandex.practicum.mymarket.domain.dto.common.PagedListDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
+import ru.yandex.practicum.mymarket.domain.dto.item.CreateItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
 import ru.yandex.practicum.mymarket.domain.model.common.ItemActionType;
 import ru.yandex.practicum.mymarket.domain.model.item.ItemSortType;
 import ru.yandex.practicum.mymarket.service.cart.CartService;
+import ru.yandex.practicum.mymarket.service.item.manager.ItemManagerService;
 import ru.yandex.practicum.mymarket.service.item.provider.ItemProviderService;
 
 import java.util.List;
@@ -25,7 +29,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ItemController {
 
-    private final ItemProviderService itemService;
+    private final ItemProviderService itemProviderService;
+    private final ItemManagerService itemManagerService;
     private final CartService cartService;
 
 
@@ -43,7 +48,7 @@ public class ItemController {
     ) {
         ItemSortType sortType = ItemSortType.fromTypeName(sort);
         PaginationRequestDto pagingRequestDto = new PaginationRequestDto(pageSize, pageNumber);
-        PagedListDto<ItemDto> itemsPaged = itemService.getItems(search, pagingRequestDto, sortType);
+        PagedListDto<ItemDto> itemsPaged = itemProviderService.getItems(search, pagingRequestDto, sortType);
 
         Cart cart = cartService.getCart(session);
         List<ItemDto> itemsWithCount = itemsPaged.payload().stream()
@@ -64,7 +69,7 @@ public class ItemController {
             Model model,
             HttpSession session
     ) {
-        ItemDto item = itemService.findItemById(id);
+        ItemDto item = itemProviderService.findItemById(id);
         Cart cart = cartService.getCart(session);
 
         int itemCount = cart.items().getOrDefault(id, 0);
@@ -104,4 +109,21 @@ public class ItemController {
 
         return String.format("redirect:/items/%d", id);
     }
+
+    @GetMapping("/items/add")
+    public String addItemPage() {
+            return"add-item";
+    }
+
+    @PostMapping(value = "/items/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public String addItem(
+            @RequestParam String title,
+            @RequestParam String description,
+            @RequestParam @Min(1) long price,
+            @RequestParam(required = false) MultipartFile image
+    ) {
+        itemManagerService.create(new CreateItemDto(title, description, price), image);
+        return "redirect:/items";
+    }
+
 }

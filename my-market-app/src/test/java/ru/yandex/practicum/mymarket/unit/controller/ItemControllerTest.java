@@ -12,7 +12,7 @@ import ru.yandex.practicum.mymarket.domain.dto.common.PagedListDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationResponseDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
-import ru.yandex.practicum.mymarket.domain.exception.NotFoundException;
+import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
 import ru.yandex.practicum.mymarket.domain.model.item.ItemSortType;
@@ -23,19 +23,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ItemController.class)
 public class ItemControllerTest {

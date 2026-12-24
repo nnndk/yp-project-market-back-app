@@ -12,7 +12,7 @@ import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.order.OrderDto;
-import ru.yandex.practicum.mymarket.domain.exception.NotFoundException;
+import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.service.cart.CartService;
 import ru.yandex.practicum.mymarket.service.order.manager.OrderManagerService;

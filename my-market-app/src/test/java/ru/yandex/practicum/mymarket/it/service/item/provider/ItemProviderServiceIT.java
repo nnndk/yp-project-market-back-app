@@ -6,11 +6,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
-import ru.yandex.practicum.mymarket.domain.model.item.ItemSortType;
-import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PagedListDto;
 import ru.yandex.practicum.mymarket.domain.dto.common.PaginationRequestDto;
-import ru.yandex.practicum.mymarket.domain.exception.NotFoundException;
+import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
+import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
+import ru.yandex.practicum.mymarket.domain.model.item.ItemSortType;
 import ru.yandex.practicum.mymarket.service.item.provider.ItemProviderService;
 
 import java.util.List;

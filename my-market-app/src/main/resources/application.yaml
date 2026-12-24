@@ -12,6 +12,8 @@ spring:
     hibernate:
       ddl-auto: none
 app:
-  img:
-    item:
-      base-path: img/item-img/
+  storage:
+    local:
+      root: src/main/resources/storage
+      bucket:
+        item-image: item-img
