@@ -1,6 +1,6 @@
 spring:
   application:
-    name=my-market-app
+    name: my-market-app
   datasource:
     url: jdbc:h2:mem:my-market-db;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
