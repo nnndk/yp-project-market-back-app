@@ -58,6 +58,7 @@ public class OrderController {
         Cart cart = cartService.getCart(session);
         CartResponseDto cartDto = cartService.getAllCartItems(cart);
         long id = orderManagerService.buyAllCartItems(cartDto);
+        cart.items().clear();
 
         return String.format("redirect:/orders/%d?newOrder=true", id);
     }
