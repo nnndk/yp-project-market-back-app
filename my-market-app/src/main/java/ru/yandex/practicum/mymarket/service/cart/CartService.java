@@ -1,15 +1,18 @@
 package ru.yandex.practicum.mymarket.service.cart;
 
-import jakarta.servlet.http.HttpSession;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
 
 public interface CartService {
 
-    Cart getCart(HttpSession session);
+    Cart getCartById(long id);
 
-    CartResponseDto getAllCartItems(Cart cart);
+    CartPayloadDto getCartPayload(Cart cart);
 
-    void updateItemCount(Cart cart, long id, CartItemActionType actionType);
+    Cart createCart();
+
+    void updateItemCount(Cart cart, long itemId, CartItemActionType actionType);
+
+    void clearCart(Cart cart);
 }

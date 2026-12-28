@@ -15,9 +15,6 @@ import ru.yandex.practicum.mymarket.repository.ItemRepository;
 import ru.yandex.practicum.mymarket.service.item.image.ItemImageStorageService;
 import ru.yandex.practicum.mymarket.utils.PaginationUtils;
 
-import java.util.List;
-import java.util.Map;
-
 @Service
 @RequiredArgsConstructor
 public class ItemProviderServiceImpl implements ItemProviderService {
@@ -44,9 +41,8 @@ public class ItemProviderServiceImpl implements ItemProviderService {
 
         return new PagedListDto<>(
                 paginationUtils.getPagingResponse(pagedItems),
-                pagedItems.stream().map(x -> ItemDto.fromModel(x, 0,
-                                itemImageStorageService.getItemImageBucketPath())
-                ).toList()
+                pagedItems.stream().map(x -> ItemDto.fromModel(x, itemImageStorageService.getItemImageBucketPath())
+            ).toList()
         );
     }
 
@@ -55,17 +51,7 @@ public class ItemProviderServiceImpl implements ItemProviderService {
         Item item = itemRepository.findById(id).orElseThrow(
                 () -> new NotFoundException(String.format("Item with id = %d not found", id)));
 
-        return ItemDto.fromModel(item, 0, itemImageStorageService.getItemImageBucketPath());
-    }
-
-    @Override
-    public List<ItemDto> findItemsByIds(Map<Long, Integer> mapIdCount) {
-        List<Item> items = itemRepository.findAllById(mapIdCount.keySet());
-
-        return items.stream().map(
-                x -> ItemDto.fromModel(x, mapIdCount.getOrDefault(x.getId(), 0),
-                        itemImageStorageService.getItemImageBucketPath())
-                ).toList();
+        return ItemDto.fromModel(item, itemImageStorageService.getItemImageBucketPath());
     }
 
     private Sort getSortSettingsBySortType(ItemSortType sortType) {

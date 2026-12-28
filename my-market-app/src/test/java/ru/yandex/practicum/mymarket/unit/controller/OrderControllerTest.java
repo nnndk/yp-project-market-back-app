@@ -8,19 +8,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import ru.yandex.practicum.mymarket.controller.OrderController;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
-import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.order.OrderDto;
 import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
+import ru.yandex.practicum.mymarket.domain.model.cart.CartItem;
+import ru.yandex.practicum.mymarket.domain.model.item.Item;
 import ru.yandex.practicum.mymarket.service.cart.CartService;
+import ru.yandex.practicum.mymarket.service.cart.CartSessionService;
 import ru.yandex.practicum.mymarket.service.order.manager.OrderManagerService;
 import ru.yandex.practicum.mymarket.service.order.provider.OrderProviderService;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,27 +45,33 @@ public class OrderControllerTest {
     @MockitoBean
     OrderManagerService orderManagerService;
 
+    @MockitoBean
+    CartSessionService cartSessionService;
 
-    private ItemDto itemDto(long id, int count) {
-        return new ItemDto(id, "Item " + id, "Desc " + id, "img/item-img/item" + id + ".png", 300L, count);
+
+    private CartItemDto cartItemDto(long id) {
+        return new CartItemDto(id, "Item " + id, "Desc " + id, "img/item-img/item" + id + ".png", 300L, 0);
     }
 
     private OrderDto orderDto(long id, long totalSum) {
-        return new OrderDto(id, List.of(itemDto(1L, 3)), totalSum);
+        return new OrderDto(id, List.of(cartItemDto(1L)), totalSum);
     }
 
-    private Cart emptyCart() {
-        return new Cart(new HashMap<>());
+    private Cart cartWithId(long id) {
+        Cart cart = new Cart();
+        cart.setId(id);
+        return cart;
     }
 
     private Cart cartWith(long itemId, int count) {
-        Map<Long, Integer> map = new HashMap<>();
-        map.put(itemId, count);
-        return new Cart(map);
+        Cart cart = cartWithId(1L);
+        Item item = new Item(itemId, "Item " + itemId, "Desc " + itemId, "img/item-img/item" + itemId + ".png", 300L);
+        cart.getItems().add(new CartItem(cart, item, count));
+        return cart;
     }
 
-    private CartResponseDto cartResponse(List<CartItemDto> items, long total) {
-        return new CartResponseDto(items, total);
+    private CartPayloadDto cartResponse(List<CartItemDto> items, long total) {
+        return new CartPayloadDto(items, total);
     }
 
     private CartItemDto cartItem(long id, int count) {
@@ -208,10 +214,10 @@ public class OrderControllerTest {
 
         @Test
         void redirectsToCreatedOrder() throws Exception {
-            Cart cart = emptyCart();
-            CartResponseDto cartDto = cartResponse(List.of(), 0L);
-            when(cartService.getCart(any())).thenReturn(cart);
-            when(cartService.getAllCartItems(cart)).thenReturn(cartDto);
+            Cart cart = cartWithId(1L);
+            CartPayloadDto cartDto = cartResponse(List.of(), 0L);
+            when(cartSessionService.getOrCreateCart(any())).thenReturn(cart);
+            when(cartService.getCartPayload(cart)).thenReturn(cartDto);
             when(orderManagerService.buyAllCartItems(cartDto)).thenReturn(66L);
 
             mockMvc.perform(post("/buy"))
@@ -222,24 +228,39 @@ public class OrderControllerTest {
         @Test
         void usesCartFromSession() throws Exception {
             Cart cart = cartWith(1L, 3);
-            CartResponseDto cartDto = cartResponse(List.of(cartItem(1L, 3)), 900L);
-            when(cartService.getCart(any())).thenReturn(cart);
-            when(cartService.getAllCartItems(cart)).thenReturn(cartDto);
+            CartPayloadDto cartDto = cartResponse(List.of(cartItem(1L, 3)), 900L);
+            when(cartSessionService.getOrCreateCart(any())).thenReturn(cart);
+            when(cartService.getCartPayload(cart)).thenReturn(cartDto);
             when(orderManagerService.buyAllCartItems(cartDto)).thenReturn(66L);
 
             mockMvc.perform(post("/buy"))
                     .andExpect(status().is3xxRedirection());
 
-            verify(cartService).getAllCartItems(cart);
+            verify(cartSessionService).getOrCreateCart(any());
+            verify(cartService).getCartPayload(cart);
             verify(orderManagerService).buyAllCartItems(cartDto);
         }
 
         @Test
+        void clearsCartAfterBuy() throws Exception {
+            Cart cart = cartWith(1L, 3);
+            CartPayloadDto cartDto = cartResponse(List.of(cartItem(1L, 3)), 900L);
+            when(cartSessionService.getOrCreateCart(any())).thenReturn(cart);
+            when(cartService.getCartPayload(cart)).thenReturn(cartDto);
+            when(orderManagerService.buyAllCartItems(cartDto)).thenReturn(66L);
+
+            mockMvc.perform(post("/buy"))
+                    .andExpect(status().is3xxRedirection());
+
+            verify(cartService).clearCart(cart);
+        }
+
+        @Test
         void emptyCart_stillCreatesOrder() throws Exception {
-            Cart cart = emptyCart();
-            CartResponseDto cartDto = cartResponse(List.of(), 0L);
-            when(cartService.getCart(any())).thenReturn(cart);
-            when(cartService.getAllCartItems(cart)).thenReturn(cartDto);
+            Cart cart = cartWithId(1L);
+            CartPayloadDto cartDto = cartResponse(List.of(), 0L);
+            when(cartSessionService.getOrCreateCart(any())).thenReturn(cart);
+            when(cartService.getCartPayload(cart)).thenReturn(cartDto);
             when(orderManagerService.buyAllCartItems(cartDto)).thenReturn(1L);
 
             mockMvc.perform(post("/buy"))
@@ -249,10 +270,10 @@ public class OrderControllerTest {
 
         @Test
         void redirectUsesGeneratedId() throws Exception {
-            Cart cart = emptyCart();
-            CartResponseDto cartDto = cartResponse(List.of(), 0L);
-            when(cartService.getCart(any())).thenReturn(cart);
-            when(cartService.getAllCartItems(cart)).thenReturn(cartDto);
+            Cart cart = cartWithId(1L);
+            CartPayloadDto cartDto = cartResponse(List.of(), 0L);
+            when(cartSessionService.getOrCreateCart(any())).thenReturn(cart);
+            when(cartService.getCartPayload(cart)).thenReturn(cartDto);
             when(orderManagerService.buyAllCartItems(cartDto)).thenReturn(42L);
 
             mockMvc.perform(post("/buy"))

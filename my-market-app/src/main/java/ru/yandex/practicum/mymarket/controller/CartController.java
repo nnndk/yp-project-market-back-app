@@ -10,10 +10,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
 import ru.yandex.practicum.mymarket.service.cart.CartService;
+import ru.yandex.practicum.mymarket.service.cart.CartSessionService;
 
 @Controller
 @RequestMapping("/cart")
@@ -21,6 +22,7 @@ import ru.yandex.practicum.mymarket.service.cart.CartService;
 @RequiredArgsConstructor
 public class CartController {
 
+    private final CartSessionService cartSessionService;
     private final CartService cartService;
 
 
@@ -29,11 +31,10 @@ public class CartController {
             Model model,
             HttpSession session
     ) {
-        Cart cart = cartService.getCart(session);
-        CartResponseDto cartDto = cartService.getAllCartItems(cart);
+        CartPayloadDto cartPayload = cartSessionService.getCartPayload(session);
 
-        model.addAttribute("items", cartDto.items());
-        model.addAttribute("total", cartDto.total());
+        model.addAttribute("items", cartPayload.items());
+        model.addAttribute("total", cartPayload.total());
 
         return "cart";
     }
@@ -46,7 +47,7 @@ public class CartController {
     ) {
         CartItemActionType actionType = CartItemActionType.fromTypeName(action);
 
-        Cart cart = cartService.getCart(session);
+        Cart cart = cartSessionService.getOrCreateCart(session);
         cartService.updateItemCount(cart, id, actionType);
 
         return "redirect:/cart/items";

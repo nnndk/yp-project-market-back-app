@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.model.order.Order;
 import ru.yandex.practicum.mymarket.domain.model.order.OrderItem;
@@ -45,7 +45,7 @@ public class OrderManagerServiceIT {
 
         @Test
         void persistsOrderInDb() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             long orderId = service.buyAllCartItems(cart);
@@ -56,7 +56,7 @@ public class OrderManagerServiceIT {
 
         @Test
         void persistsOrderItemsWithCounts() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             long orderId = service.buyAllCartItems(cart);
@@ -69,7 +69,7 @@ public class OrderManagerServiceIT {
 
         @Test
         void multipleItems_allPersisted() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(
                             cartItem(1L, "Item 1", 300L, 3),
                             cartItem(2L, "Item 2", 200L, 2)
@@ -87,7 +87,7 @@ public class OrderManagerServiceIT {
 
         @Test
         void returnsIdOfPersistedOrder() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             long orderId = service.buyAllCartItems(cart);
@@ -97,7 +97,7 @@ public class OrderManagerServiceIT {
 
         @Test
         void emptyCart_persistsOrderWithoutItems() {
-            long orderId = service.buyAllCartItems(CartResponseDto.empty());
+            long orderId = service.buyAllCartItems(CartPayloadDto.empty());
             Order saved = orderRepository.findById(orderId).orElseThrow();
 
             assertThat(saved.getTotalSum()).isZero();

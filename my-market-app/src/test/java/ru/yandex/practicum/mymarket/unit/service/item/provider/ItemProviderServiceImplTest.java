@@ -24,7 +24,6 @@ import ru.yandex.practicum.mymarket.repository.ItemRepository;
 import ru.yandex.practicum.mymarket.service.item.provider.ItemProviderServiceImpl;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -133,7 +132,6 @@ public class ItemProviderServiceImplTest {
             assertThat(dto.description()).isEqualTo("text1");
             assertThat(dto.imgPath()).isEqualTo(basePath + "/" + "image.png");
             assertThat(dto.price()).isEqualTo(342L);
-            assertThat(dto.count()).isZero();
         }
 
         @Test
@@ -177,7 +175,6 @@ public class ItemProviderServiceImplTest {
             assertThat(result.description()).isEqualTo("text1");
             assertThat(result.imgPath()).isEqualTo(basePath + "/" + "image.png");
             assertThat(result.price()).isEqualTo(342L);
-            assertThat(result.count()).isZero();
         }
 
         @Test
@@ -187,45 +184,6 @@ public class ItemProviderServiceImplTest {
             assertThatThrownBy(() -> service.findItemById(99L))
                     .isInstanceOf(NotFoundException.class)
                     .hasMessageContaining("99");
-        }
-    }
-
-
-    @Nested
-    class FindItemsByIds {
-
-        @Test
-        void mapsCountsFromMap() {
-            Item item1 = new Item(66L, "title1", "text1", "image1.png", 342L);
-            Item item2 = new Item(67L, "title2", "text2", "image2.png", 564L);
-            when(itemRepository.findAllById(any())).thenReturn(List.of(item1, item2));
-
-            List<ItemDto> result = service.findItemsByIds(Map.of(66L, 3, 67L, 5));
-
-            assertThat(result).hasSize(2);
-            assertThat(result).extracting(ItemDto::id).containsExactlyInAnyOrder(66L, 67L);
-            assertThat(result).extracting(ItemDto::count).containsExactlyInAnyOrder(3, 5);
-        }
-
-        @Test
-        void countMissing_defaultsToZero() {
-            Item item = new Item(66L, "title1", "text1", "image.png", 342L);
-            when(itemRepository.findAllById(any())).thenReturn(List.of(item));
-
-            List<ItemDto> result = service.findItemsByIds(Map.of(999L, 5));
-
-            assertThat(result).hasSize(1);
-            assertThat(result.getFirst().id()).isEqualTo(66L);
-            assertThat(result.getFirst().count()).isZero();
-        }
-
-        @Test
-        void emptyResult_returnsEmptyList() {
-            when(itemRepository.findAllById(any())).thenReturn(List.of());
-
-            List<ItemDto> result = service.findItemsByIds(Map.of(66L, 5));
-
-            assertThat(result).isEmpty();
         }
     }
 }

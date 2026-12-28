@@ -147,7 +147,6 @@ public class ItemProviderServiceIT {
             assertThat(result.description()).isEqualTo("Desc 1");
             assertThat(result.imgPath()).isEqualTo(basePath + "/" + "item1.png");
             assertThat(result.price()).isEqualTo(300L);
-            assertThat(result.count()).isZero();
         }
 
         @Test
@@ -155,36 +154,6 @@ public class ItemProviderServiceIT {
             assertThatThrownBy(() -> service.findItemById(99L))
                     .isInstanceOf(NotFoundException.class)
                     .hasMessageContaining("99");
-        }
-    }
-
-
-    @Nested
-    class FindItemsByIds {
-
-        @Test
-        void returnsWithCounts() {
-            List<ItemDto> result = service.findItemsByIds(Map.of(1L, 3, 2L, 5));
-
-            assertThat(result).hasSize(2);
-            assertThat(result).extracting(ItemDto::id).containsExactlyInAnyOrder(1L, 2L);
-            assertThat(result).extracting(ItemDto::count).containsExactlyInAnyOrder(3, 5);
-        }
-
-        @Test
-        void unknownId_notIncluded() {
-            List<ItemDto> result = service.findItemsByIds(Map.of(1L, 2, 99L, 3));
-
-            assertThat(result).hasSize(1);
-            assertThat(result.getFirst().id()).isEqualTo(1L);
-            assertThat(result.getFirst().count()).isEqualTo(2);
-        }
-
-        @Test
-        void emptyMap_returnsEmptyList() {
-            List<ItemDto> result = service.findItemsByIds(Map.of());
-
-            assertThat(result).isEmpty();
         }
     }
 }

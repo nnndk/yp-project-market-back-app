@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
+import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.order.OrderDto;
 import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.item.Item;
@@ -88,7 +88,7 @@ public class OrderProviderServiceImplTest {
 
             List<OrderDto> result = service.getAllOrders();
 
-            ItemDto itemDto = result.getFirst().items().getFirst();
+            CartItemDto itemDto = result.getFirst().items().getFirst();
             assertThat(itemDto.id()).isEqualTo(1L);
             assertThat(itemDto.title()).isEqualTo("Item 1");
             assertThat(itemDto.description()).isEqualTo("Desc 1");
