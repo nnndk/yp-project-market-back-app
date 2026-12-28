@@ -2,7 +2,7 @@ package ru.yandex.practicum.mymarket.service.order.manager;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.model.order.Order;
 import ru.yandex.practicum.mymarket.domain.model.order.OrderItem;
@@ -19,7 +19,7 @@ public class OrderManagerServiceImpl implements OrderManagerService {
 
 
     @Override
-    public long buyAllCartItems(CartResponseDto cartDto) {
+    public long buyAllCartItems(CartPayloadDto cartDto) {
         Order order = initOrder(cartDto.total());
         List<OrderItem> items = getOrderItems(order, cartDto.items());
         populateOrderWithCartItems(order, items);
@@ -41,7 +41,7 @@ public class OrderManagerServiceImpl implements OrderManagerService {
         for (CartItemDto item : cartItems) {
             OrderItem orderItem = new OrderItem(
                     order,
-                    item.toModel(),
+                    CartItemDto.toModel(item),
                     item.count()
             );
             items.add(orderItem);

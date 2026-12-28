@@ -2,10 +2,13 @@ package ru.yandex.practicum.mymarket.domain.model.order;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import ru.yandex.practicum.mymarket.domain.model.item.Item;
 
-@Data
+@Getter
+@Setter
 @Entity
 @NoArgsConstructor
 @Table(name = "order_items")

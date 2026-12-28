@@ -3,25 +3,28 @@ package ru.yandex.practicum.mymarket.unit.service.cart;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
+import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
+import ru.yandex.practicum.mymarket.domain.model.cart.CartItem;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
-import ru.yandex.practicum.mymarket.domain.model.common.SessionBucket;
+import ru.yandex.practicum.mymarket.domain.model.item.Item;
+import ru.yandex.practicum.mymarket.repository.CartRepository;
 import ru.yandex.practicum.mymarket.service.cart.CartServiceImpl;
+import ru.yandex.practicum.mymarket.service.item.image.ItemImageStorageService;
 import ru.yandex.practicum.mymarket.service.item.provider.ItemProviderService;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
 public class CartServiceImplTest {
@@ -29,133 +32,114 @@ public class CartServiceImplTest {
     @MockitoBean
     private ItemProviderService itemProviderService;
 
+    @MockitoBean
+    private ItemImageStorageService itemImageStorageService;
+
+    @MockitoBean
+    private CartRepository cartRepository;
+
     @Autowired
     private CartServiceImpl service;
 
-    @Value("${app.storage.local.bucket.item-image}")
-    private String basePath;
+
+    private Item item(long id) {
+        return new Item(id, "title" + id, "desc" + id, "image" + id + ".png", 300L);
+    }
+
+    private Cart cartWith(long itemId, int count) {
+        Cart cart = new Cart();
+        cart.setId(1L);
+        CartItem ci = new CartItem(cart, item(itemId), count);
+        cart.getItems().add(ci);
+        return cart;
+    }
 
 
     @Nested
-    class GetCart {
+    class GetCartById {
 
         @Test
-        void noCartInSession_createsEmptyAndStores() {
-            MockHttpSession session = new MockHttpSession();
+        void found_returnsCart() {
+            Cart cart = new Cart();
+            cart.setId(1L);
+            when(cartRepository.findById(1L)).thenReturn(Optional.of(cart));
 
-            Cart result = service.getCart(session);
+            Cart result = service.getCartById(1L);
 
-            assertThat(result).isNotNull();
-            assertThat(result.items()).isEmpty();
-            assertThat(session.getAttribute(SessionBucket.CART.getName())).isSameAs(result);
+            assertThat(result).isSameAs(cart);
         }
 
         @Test
-        void existingCart_returnsSameInstance() {
-            MockHttpSession session = new MockHttpSession();
-            Cart existing = new Cart(new HashMap<>(Map.of(66L, 3)));
-            session.setAttribute(SessionBucket.CART.getName(), existing);
+        void notFound_throws() {
+            when(cartRepository.findById(99L)).thenReturn(Optional.empty());
 
-            Cart result = service.getCart(session);
-
-            assertThat(result).isSameAs(existing);
-            assertThat(result.items()).containsEntry(66L, 3);
-        }
-
-        @Test
-        void repeatedCalls_returnSameCart() {
-            MockHttpSession session = new MockHttpSession();
-
-            Cart first = service.getCart(session);
-            Cart second = service.getCart(session);
-
-            assertThat(second).isSameAs(first);
+            assertThatThrownBy(() -> service.getCartById(99L))
+                    .isInstanceOf(NotFoundException.class)
+                    .hasMessageContaining("99");
         }
     }
 
 
     @Nested
-    class GetAllCartItems {
-
-        @Test
-        void nullCart_returnsEmpty() {
-            CartResponseDto result = service.getAllCartItems(null);
-
-            assertThat(result).isEqualTo(CartResponseDto.empty());
-            verifyNoInteractions(itemProviderService);
-        }
-
-        @Test
-        void nullItems_returnsEmpty() {
-            Cart cart = new Cart(null);
-
-            CartResponseDto result = service.getAllCartItems(cart);
-
-            assertThat(result).isEqualTo(CartResponseDto.empty());
-            verifyNoInteractions(itemProviderService);
-        }
+    class GetCartPayload {
 
         @Test
         void emptyItems_returnsEmpty() {
-            Cart cart = new Cart(new HashMap<>());
+            Cart cart = new Cart();
 
-            CartResponseDto result = service.getAllCartItems(cart);
+            CartPayloadDto result = service.getCartPayload(cart);
 
-            assertThat(result).isEqualTo(CartResponseDto.empty());
-            verifyNoInteractions(itemProviderService);
+            assertThat(result.items()).isEmpty();
+            assertThat(result.total()).isZero();
         }
 
         @Test
-        void nonEmptyCart_delegatesAndMaps() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 3);
-            Cart cart = new Cart(items);
+        void nonEmptyCart_mapsItemsWithBasePath() {
+            Cart cart = cartWith(66L, 3);
+            when(itemImageStorageService.getItemImageBucketPath()).thenReturn("item-img/");
 
-            ItemDto item = new ItemDto(66L, "title1", "text1", basePath + "/" + "image.png", 342L, 3);
-            when(itemProviderService.findItemsByIds(items)).thenReturn(List.of(item));
+            CartPayloadDto result = service.getCartPayload(cart);
 
-            CartResponseDto result = service.getAllCartItems(cart);
-
-            verify(itemProviderService).findItemsByIds(items);
             assertThat(result.items()).hasSize(1);
             CartItemDto dto = result.items().getFirst();
             assertThat(dto.id()).isEqualTo(66L);
-            assertThat(dto.title()).isEqualTo("title1");
-            assertThat(dto.description()).isEqualTo("text1");
-            assertThat(dto.imgPath()).isEqualTo(basePath + "/" + "image.png");
-            assertThat(dto.price()).isEqualTo(342L);
+            assertThat(dto.title()).isEqualTo("title66");
+            assertThat(dto.description()).isEqualTo("desc66");
+            assertThat(dto.imgPath()).isEqualTo("item-img/image66.png");
+            assertThat(dto.price()).isEqualTo(300L);
             assertThat(dto.count()).isEqualTo(3);
         }
 
         @Test
-        void totalComputedAsSumPriceTimesCount() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 3);
-            items.put(67L, 2);
-            Cart cart = new Cart(items);
+        void total_computedAsSumPriceTimesCount() {
+            Cart cart = new Cart();
+            cart.getItems().add(new CartItem(cart, item(66L), 3));
+            cart.getItems().add(new CartItem(cart, item(67L), 2));
+            when(itemImageStorageService.getItemImageBucketPath()).thenReturn("item-img/");
 
-            ItemDto item1 = new ItemDto(66L, "title1", "text1", "a.png", 300L, 3);
-            ItemDto item2 = new ItemDto(67L, "title2", "text2", "b.png", 200L, 2);
-            when(itemProviderService.findItemsByIds(items)).thenReturn(List.of(item1, item2));
-
-            CartResponseDto result = service.getAllCartItems(cart);
+            CartPayloadDto result = service.getCartPayload(cart);
 
             assertThat(result.items()).hasSize(2);
-            assertThat(result.total()).isEqualTo(300L * 3 + 200L * 2);
+            assertThat(result.total()).isEqualTo(300L * 3 + 300L * 2);
         }
+    }
+
+
+    @Nested
+    class CreateCart {
 
         @Test
-        void emptyResultFromProvider_returnsEmptyWithZeroTotal() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(99L, 5);
-            Cart cart = new Cart(items);
+        void savesNewCart() {
+            when(cartRepository.save(any(Cart.class))).thenAnswer(inv -> {
+                Cart c = inv.getArgument(0);
+                c.setId(1L);
+                return c;
+            });
 
-            when(itemProviderService.findItemsByIds(items)).thenReturn(List.of());
+            Cart result = service.createCart();
 
-            CartResponseDto result = service.getAllCartItems(cart);
-
-            assertThat(result.items()).isEmpty();
-            assertThat(result.total()).isZero();
+            assertThat(result.getId()).isEqualTo(1L);
+            verify(cartRepository).save(any(Cart.class));
         }
     }
 
@@ -164,100 +148,109 @@ public class CartServiceImplTest {
     class UpdateItemCount {
 
         @Test
-        void nullCart_noOp() {
-            service.updateItemCount(null, 66L, CartItemActionType.PLUS);
-        }
-
-        @Test
-        void nullItems_noOp() {
-            Cart cart = new Cart(null);
-
-            service.updateItemCount(cart, 66L, CartItemActionType.PLUS);
-
-            assertThat(cart.items()).isNull();
-        }
-
-        @Test
-        void plusOnMissingItem_addsWithOne() {
-            Cart cart = new Cart(new HashMap<>());
-
-            service.updateItemCount(cart, 66L, CartItemActionType.PLUS);
-
-            assertThat(cart.items()).containsEntry(66L, 1);
-        }
-
-        @Test
         void plusOnExistingItem_increments() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 3);
-            Cart cart = new Cart(items);
+            Cart cart = cartWith(66L, 3);
 
             service.updateItemCount(cart, 66L, CartItemActionType.PLUS);
 
-            assertThat(cart.items()).containsEntry(66L, 4);
-        }
-
-        @Test
-        void minusFromOne_removesEntry() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 1);
-            Cart cart = new Cart(items);
-
-            service.updateItemCount(cart, 66L, CartItemActionType.MINUS);
-
-            assertThat(cart.items()).doesNotContainKey(66L);
+            assertThat(cart.getItems()).hasSize(1);
+            assertThat(cart.getItems().getFirst().getCount()).isEqualTo(4);
+            verify(cartRepository).save(cart);
         }
 
         @Test
         void minusFromMultiple_decrements() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 3);
-            Cart cart = new Cart(items);
+            Cart cart = cartWith(66L, 3);
 
             service.updateItemCount(cart, 66L, CartItemActionType.MINUS);
 
-            assertThat(cart.items()).containsEntry(66L, 2);
+            assertThat(cart.getItems().getFirst().getCount()).isEqualTo(2);
         }
 
         @Test
-        void minusOnMissingItem_noOp() {
-            Cart cart = new Cart(new HashMap<>());
+        void minusFromOne_removesItem() {
+            Cart cart = cartWith(66L, 1);
 
             service.updateItemCount(cart, 66L, CartItemActionType.MINUS);
 
-            assertThat(cart.items()).doesNotContainKey(66L);
+            assertThat(cart.getItems()).isEmpty();
+            verify(cartRepository).save(cart);
         }
 
         @Test
-        void delete_removesEntry() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 5);
-            Cart cart = new Cart(items);
+        void delete_removesItem() {
+            Cart cart = cartWith(66L, 5);
 
             service.updateItemCount(cart, 66L, CartItemActionType.DELETE);
 
-            assertThat(cart.items()).doesNotContainKey(66L);
+            assertThat(cart.getItems()).isEmpty();
         }
 
         @Test
-        void deleteOnMissingItem_noOp() {
-            Cart cart = new Cart(new HashMap<>());
+        void plusOnMissingItem_addsWithOne() {
+            Cart cart = new Cart();
+            ItemDto itemDto = new ItemDto(66L, "title66", "desc66", "image66.png", 300L);
+            when(itemProviderService.findItemById(66L)).thenReturn(itemDto);
+
+            service.updateItemCount(cart, 66L, CartItemActionType.PLUS);
+
+            assertThat(cart.getItems()).hasSize(1);
+            CartItem ci = cart.getItems().getFirst();
+            assertThat(ci.getItem().getId()).isEqualTo(66L);
+            assertThat(ci.getCount()).isEqualTo(1);
+            verify(cartRepository).save(cart);
+        }
+
+        @Test
+        void minusOnMissingItem_noItemAdded() {
+            Cart cart = new Cart();
+            ItemDto itemDto = new ItemDto(66L, "title66", "desc66", "image66.png", 300L);
+            when(itemProviderService.findItemById(66L)).thenReturn(itemDto);
+
+            service.updateItemCount(cart, 66L, CartItemActionType.MINUS);
+
+            assertThat(cart.getItems()).isEmpty();
+        }
+
+        @Test
+        void deleteOnMissingItem_noItemAdded() {
+            Cart cart = new Cart();
+            ItemDto itemDto = new ItemDto(66L, "title66", "desc66", "image66.png", 300L);
+            when(itemProviderService.findItemById(66L)).thenReturn(itemDto);
 
             service.updateItemCount(cart, 66L, CartItemActionType.DELETE);
 
-            assertThat(cart.items()).doesNotContainKey(66L);
+            assertThat(cart.getItems()).isEmpty();
         }
 
         @Test
         void otherEntriesUntouched() {
-            Map<Long, Integer> items = new HashMap<>();
-            items.put(66L, 3);
-            items.put(67L, 5);
-            Cart cart = new Cart(items);
+            Cart cart = new Cart();
+            cart.getItems().add(new CartItem(cart, item(66L), 3));
+            cart.getItems().add(new CartItem(cart, item(67L), 5));
 
             service.updateItemCount(cart, 66L, CartItemActionType.MINUS);
 
-            assertThat(cart.items()).containsEntry(66L, 2).containsEntry(67L, 5);
+            assertThat(cart.getItems()).hasSize(2);
+            assertThat(cart.getItems())
+                    .extracting(CartItem::getCount)
+                    .containsExactlyInAnyOrder(2, 5);
+        }
+    }
+
+
+    @Nested
+    class ClearCart {
+
+        @Test
+        void clearsAllItems() {
+            Cart cart = cartWith(66L, 3);
+            cart.getItems().add(new CartItem(cart, item(67L), 2));
+
+            service.clearCart(cart);
+
+            assertThat(cart.getItems()).isEmpty();
+            verify(cartRepository).save(cart);
         }
     }
 }

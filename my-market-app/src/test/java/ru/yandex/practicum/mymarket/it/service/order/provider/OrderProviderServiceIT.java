@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
+import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.order.OrderDto;
 import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
@@ -59,7 +60,7 @@ public class OrderProviderServiceIT {
             OrderDto order1 = result.stream().filter(o -> o.id() == 1L).findFirst().orElseThrow();
             assertThat(order1.totalSum()).isEqualTo(1300L);
             assertThat(order1.items()).hasSize(2);
-            assertThat(order1.items()).extracting(ItemDto::count)
+            assertThat(order1.items()).extracting(CartItemDto::count)
                     .containsExactlyInAnyOrder(3, 2);
         }
 
@@ -100,7 +101,7 @@ public class OrderProviderServiceIT {
         void found_itemFieldsMapped() {
             OrderDto result = service.getOrderById(1L);
 
-            ItemDto itemDto = result.items().stream()
+            CartItemDto itemDto = result.items().stream()
                     .filter(i -> i.id() == 1L)
                     .findFirst()
                     .orElseThrow();

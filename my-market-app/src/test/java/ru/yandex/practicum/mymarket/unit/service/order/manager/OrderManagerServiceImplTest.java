@@ -7,7 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.model.order.Order;
 import ru.yandex.practicum.mymarket.domain.model.order.OrderItem;
@@ -57,7 +57,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void returnsGeneratedOrderId() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             long orderId = service.buyAllCartItems(cart);
@@ -67,7 +67,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void savesOrderTwice() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             service.buyAllCartItems(cart);
@@ -77,7 +77,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void orderHasCorrectTotalSum() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             service.buyAllCartItems(cart);
@@ -87,7 +87,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void orderItemHasCorrectCount() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             service.buyAllCartItems(cart);
@@ -99,7 +99,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void orderItemReferencesItemById() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             service.buyAllCartItems(cart);
@@ -110,7 +110,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void multipleCartItems_allSavedWithCounts() {
-            CartResponseDto cart = new CartResponseDto(
+            CartPayloadDto cart = new CartPayloadDto(
                     List.of(
                             cartItem(1L, "Item 1", 300L, 3),
                             cartItem(2L, "Item 2", 200L, 2)
@@ -130,7 +130,7 @@ public class OrderManagerServiceImplTest {
 
         @Test
         void emptyCart_savesOrderWithoutItems() {
-            CartResponseDto cart = CartResponseDto.empty();
+            CartPayloadDto cart = CartPayloadDto.empty();
 
             long orderId = service.buyAllCartItems(cart);
 

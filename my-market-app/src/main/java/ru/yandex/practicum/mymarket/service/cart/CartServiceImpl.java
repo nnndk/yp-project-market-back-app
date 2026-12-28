@@ -1,63 +1,71 @@
 package ru.yandex.practicum.mymarket.service.cart;
 
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.mymarket.domain.dto.cart.CartResponseDto;
+import ru.yandex.practicum.mymarket.domain.dto.cart.CartPayloadDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.CartItemDto;
 import ru.yandex.practicum.mymarket.domain.dto.item.ItemDto;
+import ru.yandex.practicum.mymarket.domain.exception.base.NotFoundException;
 import ru.yandex.practicum.mymarket.domain.model.cart.Cart;
+import ru.yandex.practicum.mymarket.domain.model.cart.CartItem;
 import ru.yandex.practicum.mymarket.domain.model.common.CartItemActionType;
-import ru.yandex.practicum.mymarket.domain.model.common.SessionBucket;
+import ru.yandex.practicum.mymarket.repository.CartRepository;
+import ru.yandex.practicum.mymarket.service.item.image.ItemImageStorageService;
 import ru.yandex.practicum.mymarket.service.item.provider.ItemProviderService;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class CartServiceImpl implements CartService {
 
     private final ItemProviderService itemProviderService;
+    private final ItemImageStorageService itemImageStorageService;
+    private final CartRepository cartRepository;
 
 
     @Override
-    public Cart getCart(HttpSession session) {
-        Cart cart = (Cart) session.getAttribute(SessionBucket.CART.getName());
-
-        if (cart == null) {
-            Map<Long, Integer> cartItems = new HashMap<>();
-            cart = new Cart(cartItems);
-            session.setAttribute(SessionBucket.CART.getName(), cart);
-        }
-
-        return cart;
+    public Cart getCartById(long id) {
+        return cartRepository.findById(id).orElseThrow(
+                () -> new NotFoundException(String.format("Cart with id = %d not found", id)));
     }
 
     @Override
-    public CartResponseDto getAllCartItems(Cart cart) {
-        if (cart == null || cart.items() == null || cart.items().isEmpty()) {
-            return CartResponseDto.empty();
-        }
+    public CartPayloadDto getCartPayload(Cart cart) {
+        String basePath = itemImageStorageService.getItemImageBucketPath();
 
-        List<ItemDto> items = itemProviderService.findItemsByIds(cart.items());
-        List<CartItemDto> cartItems = items.stream().map(CartItemDto::fromItemDto).toList();
+        List<CartItemDto> cartItems = cart.getItems()
+                .stream().map(x -> CartItemDto.fromModel(
+                        x.getItem(),
+                        x.getCount(),
+                        basePath
+                    )
+                ).toList();
         long total = cartItems.stream().mapToLong(x -> x.price() * x.count()).sum();
 
-        return new CartResponseDto(
+        return new CartPayloadDto(
                 cartItems,
                 total
         );
     }
 
     @Override
-    public void updateItemCount(Cart cart, long id, CartItemActionType actionType) {
-        if (cart == null || cart.items() == null) {
-            return;
+    public Cart createCart() {
+        return cartRepository.save(new Cart());
+    }
+
+    @Override
+    public void updateItemCount(Cart cart, long itemId, CartItemActionType actionType) {
+        CartItem cartItem = cart.getItems().stream()
+                .filter(x -> x.getItem().getId() == itemId).findFirst().orElse(null);
+
+        if (cartItem == null) {
+            ItemDto item = itemProviderService.findItemById(itemId);
+            cartItem = new CartItem(cart, ItemDto.toModel(item), 0);
+            cart.getItems().add(cartItem);
         }
 
-        int current = cart.items().getOrDefault(id, 0);
+        int current = cartItem.getCount();
         int updated = switch (actionType) {
             case PLUS -> current + 1;
             case MINUS -> Math.max(0, current - 1);
@@ -65,9 +73,17 @@ public class CartServiceImpl implements CartService {
         };
 
         if (updated == 0) {
-            cart.items().remove(id);
+            cart.getItems().remove(cartItem);
         } else {
-            cart.items().put(id, updated);
+            cartItem.setCount(updated);
         }
+
+        cartRepository.save(cart);
+    }
+
+    @Override
+    public void clearCart(Cart cart) {
+        cart.getItems().clear();
+        cartRepository.save(cart);
     }
 }
