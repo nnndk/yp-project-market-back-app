@@ -45,10 +45,10 @@ public class OrderManagerServiceImplTest {
         return new CartItemDto(id, title, "Desc " + id, "img/item-img/item" + id + ".png", price, count);
     }
 
-    private Order capturedSecondSave() {
+    private Order capturedSave() {
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
-        verify(orderRepository, times(2)).save(captor.capture());
-        return captor.getAllValues().get(1);
+        verify(orderRepository, times(1)).save(captor.capture());
+        return captor.getValue();
     }
 
 
@@ -66,13 +66,13 @@ public class OrderManagerServiceImplTest {
         }
 
         @Test
-        void savesOrderTwice() {
+        void savesOrderOnce() {
             CartPayloadDto cart = new CartPayloadDto(
                     List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
 
             service.buyAllCartItems(cart);
 
-            verify(orderRepository, times(2)).save(any(Order.class));
+            verify(orderRepository, times(1)).save(any(Order.class));
         }
 
         @Test
@@ -82,7 +82,7 @@ public class OrderManagerServiceImplTest {
 
             service.buyAllCartItems(cart);
 
-            assertThat(capturedSecondSave().getTotalSum()).isEqualTo(900L);
+            assertThat(capturedSave().getTotalSum()).isEqualTo(900L);
         }
 
         @Test
@@ -92,7 +92,7 @@ public class OrderManagerServiceImplTest {
 
             service.buyAllCartItems(cart);
 
-            Order saved = capturedSecondSave();
+            Order saved = capturedSave();
             assertThat(saved.getItems()).hasSize(1);
             assertThat(saved.getItems().getFirst().getCount()).isEqualTo(3);
         }
@@ -104,7 +104,7 @@ public class OrderManagerServiceImplTest {
 
             service.buyAllCartItems(cart);
 
-            Order saved = capturedSecondSave();
+            Order saved = capturedSave();
             assertThat(saved.getItems().getFirst().getItem().getId()).isEqualTo(1L);
         }
 
@@ -119,7 +119,7 @@ public class OrderManagerServiceImplTest {
 
             service.buyAllCartItems(cart);
 
-            Order saved = capturedSecondSave();
+            Order saved = capturedSave();
             assertThat(saved.getTotalSum()).isEqualTo(1300L);
             assertThat(saved.getItems()).hasSize(2);
             assertThat(saved.getItems()).extracting(OrderItem::getCount)
@@ -135,9 +135,22 @@ public class OrderManagerServiceImplTest {
             long orderId = service.buyAllCartItems(cart);
 
             assertThat(orderId).isEqualTo(66L);
-            Order saved = capturedSecondSave();
+            Order saved = capturedSave();
             assertThat(saved.getItems()).isEmpty();
             assertThat(saved.getTotalSum()).isZero();
+        }
+
+        @Test
+        void itemsAreAttachedBeforeSave() {
+            CartPayloadDto cart = new CartPayloadDto(
+                    List.of(cartItem(1L, "Item 1", 300L, 3)), 900L);
+
+            service.buyAllCartItems(cart);
+
+            Order saved = capturedSave();
+            assertThat(saved.getItems()).isNotEmpty();
+            assertThat(saved.getItems())
+                    .allMatch(oi -> oi.getOrder() == saved);
         }
     }
 }
